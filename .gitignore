@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.vendor/
+.pytest_cache/
+datasets/
+data/
+checkpoints/
+results/
+.env
+dist/

@@ -298,5 +298,3 @@ subprocess.run([sys.executable, '-m', 'src.training.trainer',
 Đường dẫn `db_path` trong JSONL hiện được tạo trên Windows. Chúng không dùng trong training; khi đánh giá SQL trên Kaggle, cần chuyển dấu `\\` thành `/` và gắn đúng thư mục SQLite, hoặc chuẩn hóa lại dữ liệu trên Kaggle với cùng seed/split. Không dùng test/benchmark để chọn mẫu train.
 
 Cấu trúc mã chính theo yêu cầu: `src/data`, `src/models`, `src/training`, `src/inference`, `src/validators`, `src/evaluation`, `configs`, `app`, `tests`. Các script tiện ích nằm trong `scripts`; ví dụ ba tác vụ ở `examples`.
-#   R e s o u r c e - E f f i c i e n t - S L M - f o r - S t r u c t u r e d - G e n e r a t i o n  
- 

@@ -1,0 +1,8 @@
+pyarrow>=18
+PyYAML>=6
+jsonschema[format]>=4.23
+sqlglot>=26,<31
+requests>=2.32
+huggingface-hub>=0.26
+gdown>=5.2,<7
+pytest>=8

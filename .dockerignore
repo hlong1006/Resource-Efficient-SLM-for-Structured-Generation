@@ -1,0 +1,8 @@
+datasets
+data
+checkpoints
+results
+.vendor
+.venv
+.git
+__pycache__
