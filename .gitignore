@@ -9,3 +9,5 @@ checkpoints/
 results/
 .env
 dist/
+results/
+structgen_evluation_results/
