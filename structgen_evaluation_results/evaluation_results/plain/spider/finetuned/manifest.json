@@ -1,0 +1,14 @@
+{
+  "data_sha256": "ab3248b6a3b1e3e250c4606c2bfbee01d614bae5cf2f5329f367e945deec8d82",
+  "config": {
+    "model_name": "Qwen/Qwen2.5-3B-Instruct",
+    "load_in_4bit": true,
+    "max_input_tokens": 4096
+  },
+  "adapter_sha256": "c3a056d2c03e760bb92a3e87790b07d9addf07f5dddf87191f14f79bfa01984e",
+  "adapter_config_sha256": "f428bedf5cf184542585e591e07bec961bfcef7b4dd7d2fbde1da096630ebe13",
+  "limit": 0,
+  "max_new_tokens": 512,
+  "constrained": false,
+  "repair_attempts": 0
+}

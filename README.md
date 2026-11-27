@@ -1,5 +1,19 @@
 # StructGen-SLM — JSON, Text-to-SQL và Tool Calling
 
+**Dùng output Save Version của notebook train làm Input:** notebook `06_kaggle_evaluation.ipynb` đã hỗ trợ lấy adapter trực tiếp từ `StructGen-SLM/checkpoints/kaggle_experiment/final` trong output train, hoặc giải nén riêng `adapter/` từ `structgen_experiment_adapter.zip`. Add Input bản output train đã lưu file và gói `dist/structgen_evaluation_data.zip` (code/benchmark/SQLite, không kèm adapter). Ở cell chọn adapter, đặt `TRAIN_OUTPUT` theo đường dẫn input thật hoặc đặt `ADAPTER_DIR` tới thư mục final; để None sẽ tự tìm khi chỉ có một ứng viên. Cell chạy benchmark dùng biến ADAPTER đã chọn, không gán lại thành `adapter`.
+
+Output train cũ không có runner evaluation mới hoặc đầy đủ BIRD/JSONSchemaBench/BFCL và Spider validation gốc; vì vậy không đủ thay thế gói benchmark. Không lấy tập `data/kaggle_experiment/test.jsonl` 300 mẫu làm Spider validation đầy đủ. Gói evaluation cũ vẫn dùng được với notebook mới. Tạo lại gói không kèm adapter bằng `python -m scripts.build_evaluation_bundle --without-adapter`.
+
+**Đánh giá adapter đã train trên Kaggle:** dùng `notebooks/06_kaggle_evaluation.ipynb` với gói `dist/structgen_evaluation.zip`. Gói đã chứa adapter experiment từ output của bạn, 1.034 mẫu Spider validation gốc, BIRD dev, JSONSchemaBench và BFCL single-call subset. Không cần train lại hoặc chạy notebook 00.
+
+Upload gói evaluation thành Kaggle Dataset riêng, Add Input vào notebook 06, bật GPU/Internet và chạy các cell theo thứ tự. Mặc định `BENCHMARKS=['spider']`, `VARIANTS=['baseline','finetuned']`, `LIMIT=0`: chạy đầy đủ Spider trước và sau fine-tune. Sau đó đổi BENCHMARKS thành `['bfcl']`, `['jsonschema']`, `['bird']` cho các phiên tiếp theo. Để kiểm tra nhanh, dùng `LIMIT=10`, `RUN_TAG='smoke10'`; khi chạy đầy đủ đổi về `LIMIT=0`, `RUN_TAG='plain'`.
+
+Runner `src.evaluation.suite` lưu từng prediction và summary; chạy lại cùng cài đặt sẽ tiếp tục từ câu chưa hoàn thành. Để tiếp tục qua các phiên Kaggle, phải lưu output bằng Save Version hoặc xuất ZIP tiến độ, gắn lại làm Input và đặt `PREVIOUS_RESULTS` theo hướng dẫn trong notebook. Manifest ngăn trộn kết quả giữa các config/dataset/adapter khác nhau. Muốn thay đổi giới hạn token hay bật constraint/repair, dùng thư mục output/tag mới.
+
+Kết quả cuối được xuất thành `/kaggle/working/structgen_evaluation_results.zip`. Chỉ báo cáo điểm đầy đủ khi summary có `finished=true`; đọc mẫu số `n`, `generation_errors` và `execution_exclusions`. Hai SQL đáp án Spider vượt giới hạn 10.000 dòng vẫn giữ trong tập 1.034 input nhưng execution bị loại khỏi mẫu số. BFCL ở đây là subset single-call; SQL là execution accuracy cục bộ, không phải điểm leaderboard/test-suite chính thức. JSONSchemaBench dùng chỉ dẫn sinh JSON thỏa schema, không dùng chỉ dẫn trích xuất dữ kiện; schema quá dài/không hỗ trợ có lỗi được thống kê.
+
+Gói evaluation đã được kiểm tra dữ liệu và cú pháp notebook trên CPU; chưa chạy generation GPU trong phiên chuẩn bị. Tạo lại gói bằng `python -m scripts.build_evaluation_bundle` nếu sửa mã nguồn; script đọc adapter tại `results/StructGen-SLM/checkpoints/kaggle_experiment/final`.
+
 Dự án fine-tune **Qwen/Qwen2.5-3B-Instruct bằng QLoRA NF4 4-bit** cho ba tác vụ: JSON Generation, Text-to-SQL và Tool Calling.
 
 Mã dùng trực tiếp `datasets/` đã tải của bạn, không cần chuyển vào một thư mục dự án khác. `download.svg` là sơ đồ tham khảo luồng dữ liệu. Không có checkpoint Qwen đã fine-tune đi kèm.

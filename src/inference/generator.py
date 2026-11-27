@@ -39,7 +39,7 @@ class Generator:
                 raise ValueError('Prompt exceeds max_input_tokens; schema will not be silently truncated')
             kwargs = {}
             if constrained:
-                schema = output_schema(row['tools']) if row['task'] == 'tool' else {'anyOf': [row['schema'], CLARIFY_SCHEMA]}
+                schema = output_schema(row['tools']) if row['task'] == 'tool' else row['schema'] if row.get('schema_only') else {'anyOf': [row['schema'], CLARIFY_SCHEMA]}
                 kwargs['prefix_allowed_tokens_fn'] = prefix_constraint(self.tokenizer, schema)
             with torch.inference_mode():
                 tokens = self.model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False, pad_token_id=self.tokenizer.pad_token_id, **kwargs)
