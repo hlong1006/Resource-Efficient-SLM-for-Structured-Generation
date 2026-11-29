@@ -1,314 +1,165 @@
-# StructGen-SLM — JSON, Text-to-SQL và Tool Calling
+# StructGen-SLM
 
-**Dùng output Save Version của notebook train làm Input:** notebook `06_kaggle_evaluation.ipynb` đã hỗ trợ lấy adapter trực tiếp từ `StructGen-SLM/checkpoints/kaggle_experiment/final` trong output train, hoặc giải nén riêng `adapter/` từ `structgen_experiment_adapter.zip`. Add Input bản output train đã lưu file và gói `dist/structgen_evaluation_data.zip` (code/benchmark/SQLite, không kèm adapter). Ở cell chọn adapter, đặt `TRAIN_OUTPUT` theo đường dẫn input thật hoặc đặt `ADAPTER_DIR` tới thư mục final; để None sẽ tự tìm khi chỉ có một ứng viên. Cell chạy benchmark dùng biến ADAPTER đã chọn, không gán lại thành `adapter`.
+Fine-tune **Qwen2.5-3B-Instruct b?ng QLoRA NF4 4-bit** cho ba t?c v?: JSON Generation, Text-to-SQL v? Tool Calling.
 
-Output train cũ không có runner evaluation mới hoặc đầy đủ BIRD/JSONSchemaBench/BFCL và Spider validation gốc; vì vậy không đủ thay thế gói benchmark. Không lấy tập `data/kaggle_experiment/test.jsonl` 300 mẫu làm Spider validation đầy đủ. Gói evaluation cũ vẫn dùng được với notebook mới. Tạo lại gói không kèm adapter bằng `python -m scripts.build_evaluation_bundle --without-adapter`.
+D? ?n ?? ???c hu?n luy?n v? ??nh gi? tr?n Kaggle. Repository cung c?p m? ngu?n, notebook, v? d? v? b?o c?o t?ng h?p; d? li?u l?n, tr?ng s? model, adapter v? predictions th? kh?ng n?m trong Git.
 
-**Đánh giá adapter đã train trên Kaggle:** dùng `notebooks/06_kaggle_evaluation.ipynb` với gói `dist/structgen_evaluation.zip`. Gói đã chứa adapter experiment từ output của bạn, 1.034 mẫu Spider validation gốc, BIRD dev, JSONSchemaBench và BFCL single-call subset. Không cần train lại hoặc chạy notebook 00.
+## K?t qu?
 
-Upload gói evaluation thành Kaggle Dataset riêng, Add Input vào notebook 06, bật GPU/Internet và chạy các cell theo thứ tự. Mặc định `BENCHMARKS=['spider']`, `VARIANTS=['baseline','finetuned']`, `LIMIT=0`: chạy đầy đủ Spider trước và sau fine-tune. Sau đó đổi BENCHMARKS thành `['bfcl']`, `['jsonschema']`, `['bird']` cho các phiên tiếp theo. Để kiểm tra nhanh, dùng `LIMIT=10`, `RUN_TAG='smoke10'`; khi chạy đầy đủ đổi về `LIMIT=0`, `RUN_TAG='plain'`.
+So s?nh model g?c v?i c?ng m?t adapter, greedy decoding, t?i ?a 4.096 input token v? 512 output token, kh?ng constrained decoding ho?c self-repair:
 
-Runner `src.evaluation.suite` lưu từng prediction và summary; chạy lại cùng cài đặt sẽ tiếp tục từ câu chưa hoàn thành. Để tiếp tục qua các phiên Kaggle, phải lưu output bằng Save Version hoặc xuất ZIP tiến độ, gắn lại làm Input và đặt `PREVIOUS_RESULTS` theo hướng dẫn trong notebook. Manifest ngăn trộn kết quả giữa các config/dataset/adapter khác nhau. Muốn thay đổi giới hạn token hay bật constraint/repair, dùng thư mục output/tag mới.
+| Benchmark | Ch? s? | Baseline | Fine-tuned |
+|---|---|---:|---:|
+| Spider validation | SQL ??ng c? ph?p | 90,81% | **100,00%** |
+| Spider validation | Execution accuracy | 45,93% | **64,05%** |
+| JSONSchemaBench test | JSON parse h?p l? | 82,70% | **84,83%** |
+| JSONSchemaBench test | Schema compliance | 60,06% | **63,24%** |
+| BFCL single-call subset | Tool schema h?p l? | 4,97% | **91,94%** |
+| BFCL single-call subset | Ch?n ??ng tool | 5,55% | **88,80%** |
+| BFCL single-call subset | Arguments exact match | 35,39% | **49,84%** |
+| BFCL single-call subset | Allowed-answer match | 2,98% | **65,81%** |
 
-Kết quả cuối được xuất thành `/kaggle/working/structgen_evaluation_results.zip`. Chỉ báo cáo điểm đầy đủ khi summary có `finished=true`; đọc mẫu số `n`, `generation_errors` và `execution_exclusions`. Hai SQL đáp án Spider vượt giới hạn 10.000 dòng vẫn giữ trong tập 1.034 input nhưng execution bị loại khỏi mẫu số. BFCL ở đây là subset single-call; SQL là execution accuracy cục bộ, không phải điểm leaderboard/test-suite chính thức. JSONSchemaBench dùng chỉ dẫn sinh JSON thỏa schema, không dùng chỉ dẫn trích xuất dữ kiện; schema quá dài/không hỗ trợ có lỗi được thống kê.
+- Spider: 1.034 c?u; execution ch?m 1.032 c?u v? hai gold query v??t gi?i h?n 10.000 d?ng.
+- JSONSchemaBench: 2.867 schema; 208 m?u v??t context ? c? hai model, v?n n?m trong m?u s? v? t?nh kh?ng ??t.
+- BFCL: 1.910 m?u; hai m?u v??t context ? c? hai model, v?n n?m trong m?u s?.
+- K?t qu? l? b? ch?m **c?c b?**, kh?ng ph?i Spider test-suite ho?c BFCL leaderboard ch?nh th?c. JSONSchemaBench kh?ng ?o ?? ch?nh x?c tr?ch xu?t.
+- Baseline ???c ch?m theo h?p ??ng JSON `action/tool/arguments` c?a d? ?n. ?i?m th?p kh?ng ??ng ngh?a model g?c kh?ng c? n?ng l?c g?i tool theo ??nh d?ng kh?c.
 
-Gói evaluation đã được kiểm tra dữ liệu và cú pháp notebook trên CPU; chưa chạy generation GPU trong phiên chuẩn bị. Tạo lại gói bằng `python -m scripts.build_evaluation_bundle` nếu sửa mã nguồn; script đọc adapter tại `results/StructGen-SLM/checkpoints/kaggle_experiment/final`.
+Xem [b?o c?o k?t qu?](reports/README.md) v? [s? li?u, manifest, ngu?n k?t qu?](reports/evaluation_summary.json). Ch?a c? k?t qu? BIRD trong b?n t?ng h?p n?y.
 
-Dự án fine-tune **Qwen/Qwen2.5-3B-Instruct bằng QLoRA NF4 4-bit** cho ba tác vụ: JSON Generation, Text-to-SQL và Tool Calling.
+## C?u tr?c
 
-Mã dùng trực tiếp `datasets/` đã tải của bạn, không cần chuyển vào một thư mục dự án khác. `download.svg` là sơ đồ tham khảo luồng dữ liệu. Không có checkpoint Qwen đã fine-tune đi kèm.
+```text
+configs/          Qwen 3B QLoRA v? inference/evaluation
+src/data/         Chu?n h?a, sinh synthetic, chia nh?m v? l?c d? li?u
+src/models/       Model loader v? LoRA
+src/training/     Assistant-only loss v? training callbacks
+src/inference/    Generation, constraints, self-repair
+src/validators/   JSON Schema, SQL ch? ??c, tool arguments
+src/evaluation/   Metrics, benchmark, streaming resume
+notebooks/        train.ipynb v? 06_kaggle_evaluation.ipynb
+scripts/          Download, ki?m tra, ??ng g?i Kaggle, t?ng h?p k?t qu?
+examples/         Ba input m?u
+app/              CLI demo v? FastAPI
+reports/          B?o c?o nh? c? th? l?u trong Git
+tests/           Ki?m th? CPU (kh?ng t?i model)
+```
 
-Trạng thái chuẩn bị ngày 26/11/2026: đã tải StructureBench, BIRD dev và Spider SQLite; dữ liệu sau lọc có **86.039 train / 10.998 validation / 19.024 test**. Đã chạy 21 unit/integration tests và smoke test LoRA hai bước trên model Qwen nhỏ ngẫu nhiên. Có 11 mẫu Spider bị loại do SQL đáp án lỗi hoặc vượt giới hạn thực thi; lý do ở `results/spider_gold_rejections.json`. Chưa chạy huấn luyện hoặc benchmark Qwen2.5-3B trên GPU.
+C?c l?nh d??i ??y ch?y t? th? m?c g?c repository. Python 3.11/3.12 ???c khuy?n ngh?. Training/evaluation 4-bit c?a pipeline n?y y?u c?u GPU NVIDIA v?i PyTorch CUDA; ki?m th? v? x? l? d? li?u c? th? ch?y tr?n CPU.
 
-## 1. Cài đặt
+## C?i ??t v? ki?m th?
 
-Nên dùng môi trường Python 3.11 hoặc 3.12 riêng. Môi trường được kiểm tra trên máy này có Python 3.14 và PyTorch CPU; **chưa thể huấn luyện QLoRA 4-bit trên môi trường đó**. Kiểm thử dữ liệu vẫn chạy trên CPU.
-
-```powershell
-conda create -n structgen python=3.11 -y
-conda activate structgen
+```bash
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# PowerShell: .venv/Scripts/Activate.ps1
 python -m pip install -r requirements.txt
-python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
-```
-
-Nếu `cuda.is_available()` là `False`, cài bản PyTorch CUDA phù hợp driver theo [hướng dẫn PyTorch](https://pytorch.org/get-started/locally/). Có thể chuyển cả dự án sang máy Linux/WSL2 hoặc notebook có NVIDIA GPU. Dung lượng VRAM cần thực tế phụ thuộc chiều dài chuỗi, batch và GPU; giảm `max_length`, `batch_size`, LoRA rank khi hết VRAM. Không có cam kết cấu hình VRAM chưa đo.
-
-Chỉ chuẩn bị dữ liệu trên CPU:
-
-```powershell
-python -m pip install -r requirements-data.txt
-```
-
-Để dùng ngay các thư viện đã cài riêng trong phiên làm việc này với Python hiện tại:
-
-```powershell
-$env:PYTHONPATH = '.vendor'
 python -m pytest -q tests
 ```
 
-`.vendor` chỉ phục vụ kiểm thử cục bộ; khi dùng môi trường mới hãy cài requirements và bỏ biến `PYTHONPATH` này. Các khoảng phiên bản trong requirements là cấu hình đích; toàn bộ môi trường đó chưa được kiểm chứng trên GPU.
+C?i PyTorch CUDA ph? h?p driver theo [h??ng d?n ch?nh th?c](https://pytorch.org/get-started/locally/). Ch? ch?y tests CPU, kh?ng t?i model:
 
-## 2. Dataset và tải tiếp
-
-```powershell
-python Load_data.py
-python -m scripts.audit_data
+```bash
+python -m pip install -r requirements-test.txt
+python -m pytest -q tests
 ```
 
-Lệnh mặc định tải phần bổ sung còn thiếu: StructureBench, BIRD **dev** và archive Spider có database SQLite. BIRD train không dùng vì bạn chỉ yêu cầu BIRD cho đánh giá. File tải dở có thể tiếp tục; báo lỗi được lưu trong `results/download_status.json` và lệnh trả exit code khác 0. Archive có sẵn sẽ được tái sử dụng; nếu hỏng, đổi tên file hỏng trước khi tải lại.
+GitHub Actions ch?y b? tests CPU. C?c kho?ng phi?n b?n trong requirements kh?ng ph?i lockfile t?i t?o ch?nh x?c m?i tr??ng Kaggle ?? d?ng. Docker ch?a ???c ki?m ch?ng tr?n GPU trong phi?n d?n repository.
 
-Tải/bổ sung một nguồn Hugging Face cụ thể:
+## D? li?u
 
-```powershell
-python Load_data.py --only liquid hermes spider gretel jsonschema bfcl
-python Load_data.py --only structurebench bird spider-assets
-```
-
-| Nguồn | Thư mục | Cách dùng |
-|---|---|---|
-| LiquidAI structured-extraction | `datasets/structured-extraction` | Đọc document/schema/extraction; giữ test và test_unseen |
-| Hermes JSON / Function Calling / Glaive | `datasets/hermes-function-calling-v1` | JSON mode và lần gọi tool đầu tiên trong hội thoại |
-| Gretel synthetic_text_to_sql | `datasets/synthetic_text_to_sql` | Câu hỏi + context + SQL; chỉ giữ query đọc dữ liệu |
-| Spider Hugging Face | `datasets/spider` | Train và validation gốc |
-| Spider archive chính thức | `datasets/spider-assets/spider_data` | Schema lấy từ `database/`; validation gốc được dùng như test cục bộ |
-| JSONSchemaBench | `datasets/benchmark/JSONSchemaBench` | Schema compliance, không phải độ chính xác trích xuất |
-| BFCL v3 | `datasets/benchmark/Berkeley-Function-Calling-Leaderboard` | Tập con single-call và nhiều công cụ ứng viên |
-| BIRD dev | `datasets/benchmark/bird` | Execution accuracy với SQLite và evidence |
-| StructureBench | `datasets/benchmark/StructureBench/StructureBench-main` | Framework đánh giá bên ngoài; tải mã nguồn, chưa chạy toàn bộ task |
-
-Nguồn chính thức: [LiquidAI](https://huggingface.co/datasets/LiquidAI/structured-extraction), [Hermes](https://huggingface.co/datasets/NousResearch/hermes-function-calling-v1), [Gretel](https://huggingface.co/datasets/gretelai/synthetic_text_to_sql), [Spider](https://yale-lily.github.io/spider), [JSONSchemaBench](https://huggingface.co/datasets/epfl-dlab/JSONSchemaBench), [BFCL](https://huggingface.co/datasets/gorilla-llm/Berkeley-Function-Calling-Leaderboard), [BIRD](https://bird-bench.github.io/), [StructureBench](https://github.com/Str-Ben/StructureBench). Giữ nguyên license và attribution của từng nguồn khi chia sẻ dữ liệu/model.
-
-## 3. Chuẩn bị dữ liệu
-
-Chạy nhanh để kiểm tra:
-
-```powershell
-python -m src.data.dataset_builder --limit-per-file 100 --output data/smoke
-```
-
-Chạy toàn bộ:
-
-```powershell
+```bash
+python -m scripts.download_data --only liquid hermes spider gretel jsonschema bfcl
+python -m scripts.download_data --only spider-assets bird structurebench
 python -m src.data.dataset_builder
 python -m scripts.prepare_benchmarks
 ```
 
-Kết quả:
+Download c? b?o tr?ng th?i trong `results/download_status.json`; Google Drive/Hugging Face c? th? gi?i h?n quy?n truy c?p ho?c t?c ??. Kh?ng c?n t?i l?i n?u ?? c? file h?p l?.
 
-- `data/processed/train.jsonl`, `validation.jsonl`, `test.jsonl`, `report.json`.
-- `data/benchmark/jsonschema.jsonl`, `bird.jsonl`, `bfcl_single.jsonl`.
-- Mỗi dòng gồm `id`, `task`, `prompt`, `target`, `source` và `schema`/`tools`/`db_path` khi phù hợp.
-- Dữ liệu gốc không bị sửa. Dòng lỗi schema, tool nhiều lần gọi, hội thoại không phù hợp và SQL ghi dữ liệu bị loại, có số lượng trong báo cáo.
+Ngu?n: [LiquidAI](https://huggingface.co/datasets/LiquidAI/structured-extraction), [Hermes/Glaive](https://huggingface.co/datasets/NousResearch/hermes-function-calling-v1), [Gretel](https://huggingface.co/datasets/gretelai/synthetic_text_to_sql), [Spider](https://yale-lily.github.io/spider), [JSONSchemaBench](https://huggingface.co/datasets/epfl-dlab/JSONSchemaBench), [BFCL](https://huggingface.co/datasets/gorilla-llm/Berkeley-Function-Calling-Leaderboard), [BIRD](https://bird-bench.github.io/), [StructureBench](https://github.com/Str-Ben/StructureBench).
 
-Tách nhóm bằng hash ổn định và seed: Hermes JSON theo schema, Hermes tool theo danh sách tool, Spider theo database, Gretel theo context, Liquid theo ID tài liệu và split gốc. Test gốc được ưu tiên giữ trước khi loại trùng prompt. Các nhóm không có test gốc được chia khoảng 80/10/10; tỷ lệ theo số dòng có thể lệch. Không lấy JSONSchemaBench/BFCL/BIRD vào train. Synthetic là các template đơn giản, chia theo mẫu; kết quả trên synthetic chỉ để kiểm tra pipeline, không chứng minh tổng quát hóa.
+Pipeline t?o `data/processed/{train,validation,test}.jsonl`, lo?i tr?ng prompt v? chia theo nh?m. Nh?m: schema cho Hermes JSON, danh s?ch tool cho Hermes tool, database cho Spider, context cho Gretel, ID t?i li?u cho Liquid. Gi? c?c holdout g?c ngo?i train. Synthetic chia theo m?u, ch? l? template ??n gi?n.
 
-Gretel chứa nhiều dialect và cả các lệnh chỉnh sửa dữ liệu. Adapter hiện parse query theo PostgreSQL; kết quả parse không chứng minh query thực thi đúng. Không dựng SQLite bằng cách chạy các INSERT/DDL tùy ý từ Gretel; execution accuracy chỉ tính khi có database thật.
+B?n d? li?u ?? d?ng c? 86.039 train / 10.998 validation / 19.024 test tr??c tokenization. SQL chi?m g?n 89% train g?c. Th? nghi?m Kaggle `experiment` l?y 3.000 m?u/task; th?c t? train 8.959 m?u v? validation 597 m?u sau l?c ?? d?i, 1 epoch, 560 b??c. CLI config g?c v?n m?c ??nh 2 epoch tr?n to?n b? d? li?u; mu?n t?i l?p th? nghi?m, d?ng MODE `experiment` trong notebook v?i seed 42.
 
-Đường dẫn database trong dữ liệu được ghi tương đối với thư mục gốc dự án. Luôn chạy lệnh từ thư mục chứa README. Khi chuyển máy, chuyển cả `datasets` hoặc chạy lại bước chuẩn hóa.
+Kh?ng d?ng d? li?u test ?? b? sung train r?i b?o l?i nh? ??nh gi? ??c l?p. Gretel m?i ???c ki?m tra c? ph?p; Spider gold c? ki?m tra SQLite. C?c ki?m tra c?u tr?c kh?ng ??m b?o nh?n ??ng ng? ngh?a.
 
-## 4. Huấn luyện
+## Hu?n luy?n tr?n Kaggle
 
-```powershell
-# Chạy thử trên GPU trước
-python -m src.training.trainer --config configs/qwen_3b_qlora.yaml --max-steps 5
-
-# Huấn luyện đầy đủ
-python -m src.training.trainer --config configs/qwen_3b_qlora.yaml
-
-# Tiếp tục checkpoint, thay số bước bằng thư mục thực tế
-python -m src.training.trainer --config configs/qwen_3b_qlora.yaml --resume checkpoints/qwen_3b_qlora/checkpoint-200
-
-```
-
-Lần đầu sẽ tải model/tokenizer từ Hugging Face. Không tự tải trọng số nhiều GB trong bước chuẩn bị dữ liệu. Cấu hình mặc định dùng batch=1, gradient accumulation=16, sequence length=2048, r=16, alpha=32, LR=2e-4, 2 epoch, gradient checkpointing. Pipeline hiện nhắm tới một GPU.
-
-Trainer dùng Qwen chat template và mask loss phần system/user bằng `-100`; token padding cũng bị mask. Mẫu quá dài bị loại hoàn toàn để không cắt dở JSON/SQL. Xem `tokenization_report.json` để biết số mẫu thực sự được dùng, `run_config.yaml` để tái lập cấu hình và `metrics.jsonl` để theo dõi loss. Adapter cuối ở `checkpoints/qwen_3b_qlora/final`.
-
-Đọc thiết kế chính thức: [Qwen2.5-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct), [PEFT quantization](https://huggingface.co/docs/peft/developer_guides/quantization). Chưa thực hiện tuning siêu tham số hay xác nhận chất lượng sau fine-tune.
-
-## 5. Suy luận
-
-```powershell
-# Baseline, không adapter
-python -m app.demo --input examples/json.json
-
-# Sau khi fine-tune
-python -m app.demo --input examples/json.json --adapter checkpoints/qwen_3b_qlora/final --constrained
-python -m app.demo --input examples/tool.json --adapter checkpoints/qwen_3b_qlora/final --constrained
-python -m app.demo --input examples/sql.json --adapter checkpoints/qwen_3b_qlora/final --repair-attempts 1
-```
-
-CLI trả envelope JSON gồm `output` (chuỗi do mô hình sinh), `validation`, lịch sử `attempts`, latency và tokens/s. Mô hình được yêu cầu chỉ sinh JSON/SQL, không thêm giải thích. JSON và tool có constrained decoding bằng [LM Format Enforcer](https://github.com/noamgat/lm-format-enforcer). Không có grammar-constrained SQL; SQL dùng parse/validation và self-repair tùy chọn.
-
-Validator luôn chạy sau generation. Constrained decoding không bảo đảm đúng ngữ nghĩa, không hỗ trợ mọi JSON Schema phức tạp và output vẫn có thể hết token. Không tự cắt code fence hoặc sửa số liệu để làm đẹp điểm. Prompt quá dài báo lỗi thay vì cắt schema.
-
-Hợp đồng thiếu thông tin:
-
-- JSON: bỏ trường optional chưa biết, dùng null nếu schema cho phép. Thiếu trường required không nullable: trả `{"action":"clarify","missing_fields":["age"]}`; đây là nhánh hỏi lại, **không được tính là tuân thủ schema dữ liệu ban đầu**.
-- Tool: `tool_call` với tên/arguments hợp lệ, `clarify` khi thiếu tham số, `no_tool` khi không công cụ nào phù hợp.
-- Validator kiểm tra cấu trúc/kiểu dữ liệu, không chứng minh mọi thông tin có căn cứ. Cần tập kiểm thử semantic riêng cho hallucination.
-
-## 6. Đánh giá trước/sau fine-tune
-
-```powershell
-python -m src.evaluation.benchmark --output results/baseline --limit 100
-python -m src.evaluation.benchmark --adapter checkpoints/qwen_3b_qlora/final --output results/finetuned --limit 100
-python -m src.evaluation.benchmark --adapter checkpoints/qwen_3b_qlora/final --constrained --repair-attempts 1 --output results/finetuned_constrained --limit 100
-
-python -m src.evaluation.benchmark --data data/benchmark/jsonschema.jsonl --output results/jsonschema --limit 100
-python -m src.evaluation.benchmark --data data/benchmark/bird.jsonl --output results/bird --limit 100
-python -m src.evaluation.benchmark --data data/benchmark/bfcl_single.jsonl --output results/bfcl --limit 100
-```
-
-`--limit` là số mẫu **mỗi task**; dùng `--limit 0` để chạy hết. Để so sánh công bằng, giữ cùng tập dữ liệu, config, giới hạn token, constraint và repair. `summary.json` lưu cài đặt, mean và mẫu số `n`; `predictions.jsonl` lưu từng output, lỗi và lịch sử sửa.
-
-| Task | Metric |
-|---|---|
-| JSON | Parse hợp lệ, schema compliance, exact match khi có target |
-| SQL | Parse hợp lệ, execution accuracy khi có SQLite và gold chạy được |
-| Tool | Schema hợp lệ, đúng action, đúng tool, arguments exact match |
-| BFCL subset | `bfcl_single_allowed_match`: chấp nhận các giá trị thay thế trong đáp án |
-| Tài nguyên | RSS, peak CUDA memory, latency và tokens/s từng mẫu |
-
-SQL chạy chỉ đọc, chặn ghi/ATTACH/extension, có timeout và giới hạn 10.000 dòng. So sánh giữ số lần lặp của dòng, xét thứ tự nếu gold có ORDER BY. Thiếu database hoặc gold lỗi có execution metric `null`, không tự tính thành pass/fail; query dự đoán lỗi trên gold hợp lệ tính fail. Đây là execution accuracy cục bộ, **không phải Spider test-suite accuracy chính thức**. So sánh giá trị là chính xác, chưa có tolerance float hay hoán vị cột.
-
-BFCL adapter chỉ hỗ trợ subset đơn lượt, một lần gọi, chuẩn hóa các kiểu Python về JSON Schema. Không phải điểm leaderboard BFCL chính thức, chưa hỗ trợ parallel/multi-turn hoặc chạy mã tool. JSONSchemaBench chỉ có schema, không có ground-truth extraction nên exact match là `null`. Schema dùng `$ref` ngoài bị báo lỗi, không tự truy cập mạng.
-
-StructureBench là framework gồm nhiều tác vụ ngoài ba tác vụ này. Mã nguồn đã tải vào `datasets/benchmark/StructureBench/StructureBench-main`; xem README của nguồn đó để chạy evaluator gốc trong môi trường riêng. Dự án này chưa tuyên bố tái lập toàn bộ StructureBench.
-
-Chấm predictions có sẵn mà không tải model:
-
-```powershell
-python -m src.evaluation.benchmark --predictions my_predictions.jsonl --output results/offline
-```
-
-Mỗi dòng prediction cần `{"id":"<id từ data>","output":"<chuỗi output>"}`. Dòng thiếu dự đoán được chấm với output rỗng và ghi `missing_prediction`.
-
-## 7. API và Docker
-
-```powershell
-$env:STRUCTGEN_CONFIG = 'configs/qwen_3b_qlora.yaml'
-$env:STRUCTGEN_ADAPTER = 'checkpoints/qwen_3b_qlora/final'
-python -m uvicorn app.api:app --host 127.0.0.1 --port 8000
-```
-
-Mở `http://127.0.0.1:8000/docs`. `/health` kiểm tra dịch vụ; model chỉ tải khi có request generation đầu tiên. Bỏ `STRUCTGEN_ADAPTER` để dùng baseline.
-
-```json
-{
-  "task": "json",
-  "text": "An is 21 years old.",
-  "schema_definition": {
-    "type": "object",
-    "properties": {"age": {"type": "integer"}},
-    "required": ["age"],
-    "additionalProperties": false
-  },
-  "constrained": true
-}
-```
-
-SQL dùng `database_schema` (chuỗi DDL); tool dùng `tools` (danh sách schema). API không thực thi công cụ và không nhận đường dẫn database từ client. Endpoint SQL chỉ kiểm tra cú pháp khi không có database. API hiện dành cho localhost/thử nghiệm, chưa có authentication hoặc rate limiting.
-
-```powershell
-docker build -t structgen .
-docker run --rm --gpus all -p 127.0.0.1:8000:8000 -v "${PWD}/checkpoints:/workspace/checkpoints" -e STRUCTGEN_ADAPTER=checkpoints/qwen_3b_qlora/final structgen
-```
-
-Docker cần NVIDIA Container Toolkit và adapter đã huấn luyện. Docker build/run chưa được kiểm thử tại máy CPU này.
-
-## 8. Kiểm thử và notebook
-
-```powershell
-python -m pytest -q tests
-python -m scripts.smoke_training
-```
-
-`smoke_training` khởi tạo **Qwen rất nhỏ ngẫu nhiên**, chạy hai bước LoRA trên CPU để kiểm tra gradient/save adapter. Không tải model, không phải huấn luyện Qwen2.5-3B và không dùng làm kết quả nghiên cứu. Kết quả nằm ở `results/tiny_smoke/report.json`.
-
-`results/metric_fixture` là kiểm thử bộ chấm bằng cách đưa đáp án vào làm prediction, không phải điểm mô hình. `python -m scripts.verify_processed` kiểm tra trùng ID/nhóm giữa split và thực thi SQL đáp án Spider; xem `results/processed_audit.json`.
-
-Dữ liệu gốc có SQL nhiều hơn JSON/tool. Trước thí nghiệm chính thức, cân nhắc giảm mẫu SQL hoặc dùng sampler cân bằng task; pipeline hiện giữ phân bố sau lọc, chưa tối ưu tỷ lệ trộn.
-
-Bốn notebook từng giai đoạn trong `notebooks/` gọi cùng các module CLI, tránh nhân đôi logic. Ngoài ra, `00_kaggle_qwen3b.ipynb` gom toàn bộ các bước để chạy trên Kaggle. Giữ nguyên số thứ tự các notebook còn lại để không làm thay đổi đường dẫn đang dùng. Chúng chưa chạy huấn luyện/evaluation model trên Kaggle trong phiên này.
-
-## 9. Chạy trên Kaggle và mức độ sẵn sàng của dữ liệu
-
-### Cách khuyến nghị: chỉ chạy `00_kaggle_qwen3b.ipynb`
-
-Đã có notebook `notebooks/00_kaggle_qwen3b.ipynb` và gói `dist/structgen_kaggle.zip`. Upload ZIP thành một Kaggle Dataset riêng, tạo Notebook và import file `.ipynb`, sau đó Add Input dataset vừa upload. Bật GPU và Internet, chạy lần lượt các cell. Notebook hỗ trợ cả ZIP và thư mục đã được Kaggle giải nén; nếu có nhiều input dự án, đặt `INPUT_ZIP` hoặc `INPUT_DIR` ở cell đầu.
-
-Notebook có đầy đủ mã cho tám bước:
-
-1. Tìm ZIP trong `/kaggle/input`, giải nén vào `/kaggle/working/StructGen-SLM`.
-2. Cài dependency, kiểm tra GPU, chạy tests.
-3. Chọn `MODE` và tạo dữ liệu/config của lần chạy.
-4. Baseline tùy chọn bằng `RUN_BASELINE=True`.
-5. Train và lưu adapter.
-6. Thử ba ví dụ JSON/SQL/tool.
-7. Đánh giá sau fine-tune tùy chọn bằng `RUN_EVALUATION=True`.
-8. Nén adapter và báo cáo thành ZIP trong `/kaggle/working` để tải về.
-
-Mặc định `MODE='smoke'`: 30 mẫu/task train, 10 mẫu/task validation, 5 bước train. Sau khi chạy thành công, đổi thành `MODE='experiment'` rồi chạy lại từ cell 3: tối đa 3.000 mẫu/task train, 200 mẫu/task validation, 1 epoch. Chế độ `full` dùng toàn bộ dữ liệu, 2 epoch; chưa cân bằng task và có thể cần nhiều phiên Kaggle. Mỗi chế độ dùng thư mục checkpoint riêng.
-
-Gói ZIP chứa code, cấu hình, ví dụ, tests, notebook, dữ liệu processed và các SQLite Spider được tham chiếu. Không chứa trọng số Qwen, checkpoint, `.vendor` hay archive dataset gốc. Cell 3 tự chuyển đường dẫn Windows sang Linux. Để tái tạo ZIP sau khi sửa code/dữ liệu, chạy trên máy local:
-
-```powershell
+```bash
 python -m scripts.build_kaggle_bundle
 ```
 
-Không cần chạy `01_data_preparation.ipynb` vì dữ liệu đã xử lý, cũng không cần chạy đồng thời các notebook 02/04/05: notebook 00 đã gọi cùng các module tương ứng. Các hướng dẫn thủ công bên dưới là cách thay thế nếu không dùng notebook 00.
+Upload `dist/structgen_kaggle.zip` th?nh Kaggle Dataset, import [train.ipynb](notebooks/train.ipynb), Add Input, ch?n GPU v? Internet. Notebook h? tr? ZIP ho?c Input ?? gi?i n?n.
 
-Dữ liệu hiện tại **đủ để bắt đầu baseline và fine-tune thử nghiệm**, chưa phải bằng chứng model sẽ đạt chất lượng mong muốn. Bạn không cần tải thêm dataset trước lần chạy đầu, cũng không cần chuẩn hóa lại nếu dùng các file trong `data/processed` đã tạo.
+- `MODE='smoke'`: 30 m?u/task, train n?m b??c ?? ki?m tra pipeline.
+- `MODE='experiment'`: t?i ?a 3.000 m?u/task, 1 epoch; t??ng ?ng th? nghi?m b?o c?o.
+- `MODE='full'`: to?n b? d? li?u, 2 epoch; ch?a c?n b?ng task, c? th? c?n nhi?u phi?n.
 
-| Task trong train | Số mẫu | Tỷ lệ xấp xỉ |
-|---|---:|---:|
-| JSON | 6.813 | 7,9% |
-| SQL | 76.126 | 88,5% |
-| Tool Calling | 3.100 | 3,6% |
+Trainer mask loss ph?n system/user v? padding; lo?i m?u qu? d?i thay v? c?t d? target. Xem `tokenization_report.json`, `run_config.yaml` v? `metrics.jsonl`. Notebook l?u adapter t?i `checkpoints/kaggle_<MODE>/final`.
 
-Đã chuẩn hóa prompt/target, kiểm tra schema và kiểu tham số, lọc SQL ghi dữ liệu, loại trùng prompt, tách nhóm train/validation/test và kiểm tra thực thi gold Spider. Các kiểm tra này không chứng minh mọi nhãn đúng ngữ nghĩa; Gretel mới được kiểm tra cú pháp, chưa thực thi trên database thật.
+Ch?y tr?n m?y c? GPU:
 
-Trước thí nghiệm chính nên xử lý thêm:
-
-1. **Cân bằng task:** SQL đang chiếm gần 89%. Thử giảm SQL hoặc sampling theo task trên train; giữ nguyên validation/test để so sánh. Chưa tự thay đổi phân bố dữ liệu hiện tại.
-2. **Kiểm tra độ dài bằng tokenizer Qwen:** trainer loại mẫu vượt `max_length=2048`; xem `tokenization_report.json`. Chưa có thống kê token thực tế cho Qwen 3B, không nên cắt dở target JSON/SQL để ép vừa.
-3. **Kiểm tra chất lượng theo mục tiêu:** nếu ưu tiên tiếng Việt hoặc hỏi lại khi thiếu dữ kiện, cần rà soát/bổ sung mẫu đa dạng cho các trường hợp này. Synthetic hiện là template đơn giản; tool adapter hiện tập trung vào một lần gọi, chưa bao phủ multi-turn/parallel.
-
-Đưa mã nguồn cùng `data/processed/` lên một Kaggle Dataset riêng và gắn vào Notebook. Để train chỉ cần `src/`, `configs/`, `requirements.txt` và `data/processed/`; không cần upload `.vendor`, `.venv`, archive ZIP hay toàn bộ benchmark. Chỉ thêm SQLite khi đánh giá execution accuracy.
-
-Trong Notebook, chọn GPU và bật Internet nếu cần cài dependency/tải model. Làm việc và lưu checkpoint dưới `/kaggle/working`; lưu phiên bản Notebook kèm output để giữ checkpoint cho lần chạy tiếp theo. Xem [Kaggle Notebooks documentation](https://www.kaggle.com/docs/notebooks) về cấu hình phiên và lưu output.
-
-Ví dụ cell chuẩn bị (thay `SOURCE` bằng thư mục input thực tế chứa `src`, `configs`, `data`):
-
-```python
-from pathlib import Path
-import os, shutil, subprocess, sys
-
-SOURCE = Path('/kaggle/input/your-dataset/StructGen-SLM')
-WORK = Path('/kaggle/working/StructGen-SLM')
-assert (SOURCE / 'src').is_dir(), 'Sửa SOURCE theo đường dẫn Input thực tế'
-WORK.mkdir(parents=True, exist_ok=True)
-for folder in ['src', 'configs', 'data/processed']:
-    shutil.copytree(SOURCE / folder, WORK / folder, dirs_exist_ok=True)
-shutil.copy2(SOURCE / 'requirements.txt', WORK / 'requirements.txt')
-os.chdir(WORK)
-subprocess.run([sys.executable, '-m', 'pip', 'install', '-r', 'requirements.txt'], check=True)
+```bash
+python -m src.training.trainer --config configs/qwen_3b_qlora.yaml
+# Resume b?ng th? m?c checkpoint-N ??y ??, kh?ng ph?i final ch? c? adapter:
+python -m src.training.trainer --config configs/qwen_3b_qlora.yaml --resume checkpoints/qwen_3b_qlora/checkpoint-200
 ```
 
-Nếu pip thay đổi các thư viện đã import, restart kernel rồi chạy lại cell chọn thư mục và kiểm tra CUDA. Dự án hiện dùng một GPU; đặt `CUDA_VISIBLE_DEVICES=0` trước khi import torch hoặc khởi động tiến trình training, kể cả khi Kaggle cấp nhiều GPU.
+Model g?c t?i t? [Qwen/Qwen2.5-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct). Kh?ng c? adapter download c?ng khai ???c ch? ??nh trong repo; c?n t? train ho?c g?n output Kaggle c?a b?n.
 
-```python
-import os, subprocess, sys
-os.chdir('/kaggle/working/StructGen-SLM')
-os.environ['CUDA_VISIBLE_DEVICES'] = '0'
-subprocess.run([sys.executable, '-c', 'import torch; assert torch.cuda.is_available(); print(torch.cuda.get_device_name(0))'], check=True)
-subprocess.run([sys.executable, '-m', 'src.training.trainer',
-                '--config', 'configs/qwen_3b_qlora.yaml', '--max-steps', '5'], check=True)
+## ??nh gi? v? ti?p t?c qua nhi?u phi?n
+
+Sau khi chu?n b? d? li?u, t?o g?i code/benchmark/SQLite kh?ng c? adapter:
+
+```bash
+python -m scripts.build_evaluation_bundle --without-adapter --train-data data/processed/train.jsonl
 ```
 
-`--max-steps 5` giới hạn bước train nhưng trainer vẫn tokenize dữ liệu và chạy validation cuối; không phải kiểm thử chỉ tốn thời gian của năm bước. Bỏ hai tham số `--max-steps`, `5` để train đầy đủ. Chưa đo thời gian/VRAM hay chạy thử thực tế trên Kaggle.
+`--train-data` d?ng ki?m tra database Spider kh?ng tr?ng v?i d? li?u train; n?u c? d? li?u experiment ?? ch?n, truy?n file train c?a th? nghi?m ??. Mu?n g?i k?m adapter, b? `--without-adapter` v? truy?n `--adapter <thu-muc-final>`.
 
-Đường dẫn `db_path` trong JSONL hiện được tạo trên Windows. Chúng không dùng trong training; khi đánh giá SQL trên Kaggle, cần chuyển dấu `\\` thành `/` và gắn đúng thư mục SQLite, hoặc chuẩn hóa lại dữ liệu trên Kaggle với cùng seed/split. Không dùng test/benchmark để chọn mẫu train.
+Import [06_kaggle_evaluation.ipynb](notebooks/06_kaggle_evaluation.ipynb), Add Input g?i evaluation v? output notebook train. Ch?n `ADAPTER_DIR` t?i th? m?c `final` ho?c ?? notebook t? t?m. D?ng l?n l??t:
 
-Cấu trúc mã chính theo yêu cầu: `src/data`, `src/models`, `src/training`, `src/inference`, `src/validators`, `src/evaluation`, `configs`, `app`, `tests`. Các script tiện ích nằm trong `scripts`; ví dụ ba tác vụ ở `examples`.
+```python
+BENCHMARKS = ['spider']  # ho?c ['bfcl'], ['jsonschema'], ['bird']
+VARIANTS = ['baseline', 'finetuned']
+LIMIT = 0
+RUN_TAG = 'plain'
+```
+
+M?i prediction ???c l?u ngay v?o `evaluation_results/<tag>/<benchmark>/<variant>`. Khi ??i phi?n, l?u output r?i g?n l?i l?m Input v? copy th? m?c ti?n ?? v?o c?ng v? tr? trong working. C?n gi? `predictions.jsonl`, `manifest.json`, `summary.json`. Runner t? b? qua prefix ?? ho?n th?nh v? ki?m tra hash c?u h?nh/d? li?u/adapter. Kh?ng ghi ?? ti?n ?? m?i b?ng b?n c?. N?u thay ??i gi?i h?n token ho?c constraint, d?ng output/tag kh?c.
+
+L?nh CLI t??ng ???ng:
+
+```bash
+python -m src.evaluation.suite --data data/evaluation/spider.jsonl --config configs/evaluation.yaml --output results/spider/baseline
+python -m src.evaluation.suite --data data/evaluation/spider.jsonl --config configs/evaluation.yaml --adapter checkpoints/qwen_3b_qlora/final --output results/spider/finetuned
+```
+
+Ch? coi l? ho?n t?t khi `finished=true`. Kh?ng g?p ?i?m t? c?c b?n ch?y d?/tr?ng. `scripts/summarize_evaluations.py` nh?n `--sources <mapping.json>` v? `--skip-historical` ?? t?ng h?p output m?i; xem mapping m?u trong `configs/evaluation_sources.example.json`. Predictions th? c?a th? nghi?m c? kh?ng ???c ph?n ph?i trong Git.
+
+## Suy lu?n v? API
+
+```bash
+python -m app.demo --input examples/json.json --adapter checkpoints/qwen_3b_qlora/final --constrained
+python -m app.demo --input examples/tool.json --adapter checkpoints/qwen_3b_qlora/final --constrained
+python -m app.demo --input examples/sql.json --adapter checkpoints/qwen_3b_qlora/final --repair-attempts 1
+python -m uvicorn app.api:app --host 127.0.0.1 --port 8000
+```
+
+API d?ng bi?n m?i tr??ng `STRUCTGEN_CONFIG` v? `STRUCTGEN_ADAPTER`; kh?ng ??t adapter th? d?ng model g?c. M? `/docs` ?? xem request schema. API l? demo localhost, ch?a c? authentication/rate limiting v? kh?ng th?c thi tool. SQL t? API ch? ki?m tra c? ph?p khi kh?ng c? database.
+
+JSON/tool c? constrained decoding v? self-repair t?y ch?n. SQL kh?ng c? grammar-constrained decoder. Thi?u tr??ng required c? th? tr? `clarify`; nh?nh n?y kh?ng ???c t?nh l? tu?n th? schema d? li?u ban ??u. Constrained decoding kh?ng b?o ??m ??ng n?i dung.
+
+## Gi?i h?n v? ph?m vi c?ng b?
+
+- Execution checker ch? ??c SQLite, gi?i h?n th?i gian v? 10.000 d?ng; gi? s? l?n l?p v? th? t? khi gold c? ORDER BY. Ch?a c? tolerance float ho?c ho?n v? c?t.
+- BFCL ch? h? tr? subset single-call, kh?ng ph?i multi-turn/parallel ho?c b? ch?m AST ch?nh th?c.
+- Schema v?i external references c? th? kh?ng resolve ???c; prompt qu? d?i ???c ghi l?i thay v? ?m th?m c?t.
+- Ch?a ch?ng minh hi?u qu? t?i nguy?n b?ng so s?nh c? ki?m so?t v?i m? h?nh l?n h?n; t?n project kh?ng thay th? k?t qu? ?o VRAM/latency.
+- D? li?u, model g?c v? c?c framework b?n ngo?i c? license ri?ng; xem ngu?n tr??c khi ph?n ph?i. Repository ch?a ch? ??nh license ri?ng cho m? ngu?n.
+
+## ??a l?n GitHub
+
+`.gitignore` ch? lo?i c?c th? m?c d? li?u ? g?c, v?n gi? `src/data/`. Kh?ng commit model, adapter, cache, archive, credentials ho?c predictions th?. `reports/evaluation_summary.json` l? b?o c?o nh? ?? t?ng h?p, c? th? commit. C?c artifact ?? t?n t?i trong commit c? v?n n?m trong l?ch s? Git; ignore ch? ?p d?ng cho c?c l?n th?m file ti?p theo.

@@ -1,0 +1,38 @@
+{
+  "task": "json",
+  "prompt": "Text:\nNguyễn Văn A is a 21-year-old AI student at UET. His skills include Python, PyTorch and SQL.\nJSON Schema:\n{\"additionalProperties\": false, \"properties\": {\"age\": {\"type\": \"integer\"}, \"major\": {\"type\": \"string\"}, \"name\": {\"type\": \"string\"}, \"skills\": {\"items\": {\"type\": \"string\"}, \"type\": \"array\"}, \"university\": {\"type\": \"string\"}}, \"required\": [\"name\", \"age\", \"university\", \"major\", \"skills\"], \"type\": \"object\"}",
+  "target": "{\"age\": 21, \"major\": \"AI\", \"name\": \"Nguyễn Văn A\", \"skills\": [\"Python\", \"PyTorch\", \"SQL\"], \"university\": \"UET\"}",
+  "source": "example",
+  "id": "9118317a08387e5ae30c5ab1b24bbfce54813ceea395b850b7af26be1c217081",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "age": {
+        "type": "integer"
+      },
+      "university": {
+        "type": "string"
+      },
+      "major": {
+        "type": "string"
+      },
+      "skills": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "name",
+      "age",
+      "university",
+      "major",
+      "skills"
+    ],
+    "additionalProperties": false
+  }
+}

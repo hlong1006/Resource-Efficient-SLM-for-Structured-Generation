@@ -1,0 +1,14 @@
+{
+  "spider": {
+    "baseline": "results/spider/baseline",
+    "finetuned": "results/spider/finetuned"
+  },
+  "bfcl": {
+    "baseline": "results/bfcl/baseline",
+    "finetuned": "results/bfcl/finetuned"
+  },
+  "jsonschema": {
+    "baseline": "results/jsonschema/baseline",
+    "finetuned": "results/jsonschema/finetuned"
+  }
+}

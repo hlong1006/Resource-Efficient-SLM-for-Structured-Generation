@@ -233,7 +233,7 @@ def notebook():
 
 def main():
     nb = notebook()
-    notebook_path = ROOT / 'notebooks/00_kaggle_qwen3b.ipynb'
+    notebook_path = ROOT / 'notebooks/train.ipynb'
     notebook_path.write_text(json.dumps(nb, ensure_ascii=False, indent=2), encoding='utf-8')
     paths = set()
     for folder in ['src', 'app', 'configs', 'examples', 'scripts', 'tests', 'notebooks', 'data/processed']:

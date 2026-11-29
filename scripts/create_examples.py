@@ -1,4 +1,4 @@
-"""Create runnable examples and notebook entrypoints without executing training."""
+"""Create the three runnable input examples without changing notebooks."""
 import json
 from pathlib import Path
 from src.data.json_generator import json_record
@@ -15,21 +15,6 @@ def main():
     Path('examples').mkdir(exist_ok=True)
     for name, row in examples.items():
         Path(f'examples/{name}.json').write_text(json.dumps(row, ensure_ascii=False, indent=2), encoding='utf-8')
-    notebooks = {
-        '01_data_preparation': ['-m', 'src.data.dataset_builder'],
-        '02_baseline_evaluation': ['-m', 'src.evaluation.benchmark', '--output', 'results/baseline'],
-        '04_qwen_3b_training': ['-m', 'src.training.trainer', '--config', 'configs/qwen_3b_qlora.yaml'],
-        '05_final_evaluation': ['-m', 'src.evaluation.benchmark', '--adapter', 'checkpoints/qwen_3b_qlora/final', '--output', 'results/finetuned'],
-    }
-    Path('notebooks').mkdir(exist_ok=True)
-    for name, command in notebooks.items():
-        cells = [
-            {'cell_type': 'markdown', 'metadata': {}, 'source': [f'# {name}\n', 'Chạy từ môi trường đã cài requirements.txt. Notebook training/evaluation cần tải model và GPU cho cấu hình 4-bit. Xem README.md trước khi chạy.']},
-            {'cell_type': 'code', 'metadata': {}, 'execution_count': None, 'outputs': [], 'source': ['from pathlib import Path\nimport os, sys, subprocess\nroot = Path.cwd()\nif root.name == "notebooks":\n    root = root.parent\nos.chdir(root)\nassert Path("configs").is_dir(), "Chọn đúng thư mục dự án"\nprint(sys.executable)']},
-            {'cell_type': 'code', 'metadata': {}, 'execution_count': None, 'outputs': [], 'source': ['subprocess.run([sys.executable, ' + ', '.join(repr(c) for c in command) + '], check=True)']}
-        ]
-        nb = {'cells': cells, 'metadata': {'kernelspec': {'display_name': 'Python 3', 'language': 'python', 'name': 'python3'}, 'language_info': {'name': 'python'}}, 'nbformat': 4, 'nbformat_minor': 4}
-        Path(f'notebooks/{name}.ipynb').write_text(json.dumps(nb, ensure_ascii=False, indent=2), encoding='utf-8')
     for folder in ['data/raw', 'data/synthetic', 'data/processed', 'data/benchmark', 'checkpoints', 'results']:
         Path(folder).mkdir(parents=True, exist_ok=True)
 

@@ -1,0 +1,355 @@
+{
+  "scope": "Local plain evaluation; not official leaderboard scores",
+  "benchmarks": {
+    "spider": {
+      "sources": {
+        "baseline": "structgen_evaluation_results/evaluation_results/plain/spider/baseline",
+        "finetuned": "structgen_evaluation_results/evaluation_results/plain/spider/finetuned"
+      },
+      "total_per_variant": 1034,
+      "metrics": {
+        "syntax_valid": {
+          "baseline": {
+            "correct": 939,
+            "n": 1034,
+            "percent": 90.81237911025146
+          },
+          "finetuned": {
+            "correct": 1034,
+            "n": 1034,
+            "percent": 100.0
+          },
+          "delta_percentage_points": 9.187620889748544
+        },
+        "execution_accuracy": {
+          "baseline": {
+            "correct": 474,
+            "n": 1032,
+            "percent": 45.93023255813954
+          },
+          "finetuned": {
+            "correct": 661,
+            "n": 1032,
+            "percent": 64.05038759689923
+          },
+          "delta_percentage_points": 18.12015503875969
+        }
+      },
+      "paired": {
+        "syntax_valid": {
+          "both_correct": 939,
+          "improved": 95,
+          "regressed": 0,
+          "both_wrong": 0,
+          "both_excluded": 0
+        },
+        "execution_accuracy": {
+          "both_correct": 398,
+          "improved": 263,
+          "regressed": 76,
+          "both_wrong": 295,
+          "both_excluded": 2
+        }
+      },
+      "generation_errors": {
+        "baseline": 0,
+        "finetuned": 0
+      },
+      "generation_error_reasons": {
+        "baseline": {},
+        "finetuned": {}
+      },
+      "execution_exclusions": {
+        "baseline": {
+          "Gold execution failed: Result exceeds row limit; evaluation skipped": 2
+        },
+        "finetuned": {
+          "Gold execution failed: Result exceeds row limit; evaluation skipped": 2
+        }
+      },
+      "same_failed_generation_ids": true,
+      "manifest": {
+        "data_sha256": "ab3248b6a3b1e3e250c4606c2bfbee01d614bae5cf2f5329f367e945deec8d82",
+        "config": {
+          "model_name": "Qwen/Qwen2.5-3B-Instruct",
+          "load_in_4bit": true,
+          "max_input_tokens": 4096
+        },
+        "adapter_sha256": "c3a056d2c03e760bb92a3e87790b07d9addf07f5dddf87191f14f79bfa01984e",
+        "adapter_config_sha256": "f428bedf5cf184542585e591e07bec961bfcef7b4dd7d2fbde1da096630ebe13",
+        "limit": 0,
+        "max_new_tokens": 512,
+        "constrained": false,
+        "repair_attempts": 0
+      }
+    },
+    "bfcl": {
+      "sources": {
+        "baseline": "Evaluation_bcfl,json/StructGen-Eval/evaluation_results/plain/bfcl/baseline",
+        "finetuned": "Evaluation_bcfl,json/StructGen-Eval/evaluation_results/plain/bfcl/finetuned"
+      },
+      "total_per_variant": 1910,
+      "metrics": {
+        "tool_schema_valid": {
+          "baseline": {
+            "correct": 95,
+            "n": 1910,
+            "percent": 4.973821989528796
+          },
+          "finetuned": {
+            "correct": 1756,
+            "n": 1910,
+            "percent": 91.93717277486911
+          },
+          "delta_percentage_points": 86.96335078534031
+        },
+        "action_accuracy": {
+          "baseline": {
+            "correct": 1333,
+            "n": 1910,
+            "percent": 69.79057591623037
+          },
+          "finetuned": {
+            "correct": 1794,
+            "n": 1910,
+            "percent": 93.92670157068062
+          },
+          "delta_percentage_points": 24.136125654450254
+        },
+        "tool_selection_accuracy": {
+          "baseline": {
+            "correct": 106,
+            "n": 1910,
+            "percent": 5.549738219895288
+          },
+          "finetuned": {
+            "correct": 1696,
+            "n": 1910,
+            "percent": 88.79581151832461
+          },
+          "delta_percentage_points": 83.24607329842932
+        },
+        "argument_exact_match": {
+          "baseline": {
+            "correct": 676,
+            "n": 1910,
+            "percent": 35.39267015706806
+          },
+          "finetuned": {
+            "correct": 952,
+            "n": 1910,
+            "percent": 49.84293193717277
+          },
+          "delta_percentage_points": 14.45026178010471
+        },
+        "exact_match": {
+          "baseline": {
+            "correct": 41,
+            "n": 1910,
+            "percent": 2.1465968586387434
+          },
+          "finetuned": {
+            "correct": 949,
+            "n": 1910,
+            "percent": 49.68586387434555
+          },
+          "delta_percentage_points": 47.539267015706805
+        },
+        "bfcl_single_allowed_match": {
+          "baseline": {
+            "correct": 57,
+            "n": 1910,
+            "percent": 2.984293193717278
+          },
+          "finetuned": {
+            "correct": 1257,
+            "n": 1910,
+            "percent": 65.81151832460733
+          },
+          "delta_percentage_points": 62.82722513089006
+        }
+      },
+      "paired": {
+        "tool_schema_valid": {
+          "both_correct": 80,
+          "improved": 1676,
+          "regressed": 15,
+          "both_wrong": 139,
+          "both_excluded": 0
+        },
+        "action_accuracy": {
+          "both_correct": 1273,
+          "improved": 521,
+          "regressed": 60,
+          "both_wrong": 56,
+          "both_excluded": 0
+        },
+        "tool_selection_accuracy": {
+          "both_correct": 96,
+          "improved": 1600,
+          "regressed": 10,
+          "both_wrong": 204,
+          "both_excluded": 0
+        },
+        "argument_exact_match": {
+          "both_correct": 513,
+          "improved": 439,
+          "regressed": 163,
+          "both_wrong": 795,
+          "both_excluded": 0
+        },
+        "exact_match": {
+          "both_correct": 28,
+          "improved": 921,
+          "regressed": 13,
+          "both_wrong": 948,
+          "both_excluded": 0
+        },
+        "bfcl_single_allowed_match": {
+          "both_correct": 46,
+          "improved": 1211,
+          "regressed": 11,
+          "both_wrong": 642,
+          "both_excluded": 0
+        }
+      },
+      "generation_errors": {
+        "baseline": 2,
+        "finetuned": 2
+      },
+      "generation_error_reasons": {
+        "baseline": {
+          "Prompt exceeds max_input_tokens; schema will not be silently truncated": 2
+        },
+        "finetuned": {
+          "Prompt exceeds max_input_tokens; schema will not be silently truncated": 2
+        }
+      },
+      "execution_exclusions": {
+        "baseline": {},
+        "finetuned": {}
+      },
+      "same_failed_generation_ids": true,
+      "manifest": {
+        "data_sha256": "e32a672a5a4c722714262aaf14386db07f9341d6b6340082543d29d0c58fc149",
+        "config": {
+          "model_name": "Qwen/Qwen2.5-3B-Instruct",
+          "load_in_4bit": true,
+          "max_input_tokens": 4096
+        },
+        "adapter_sha256": "c3a056d2c03e760bb92a3e87790b07d9addf07f5dddf87191f14f79bfa01984e",
+        "adapter_config_sha256": "f428bedf5cf184542585e591e07bec961bfcef7b4dd7d2fbde1da096630ebe13",
+        "limit": 0,
+        "max_new_tokens": 512,
+        "constrained": false,
+        "repair_attempts": 0
+      }
+    },
+    "jsonschema": {
+      "sources": {
+        "baseline": "results_json/StructGen-Eval/evaluation_results/plain/jsonschema/baseline",
+        "finetuned": "structgen_evaluation_results_last/evaluation_results/plain/jsonschema/finetuned"
+      },
+      "total_per_variant": 2867,
+      "metrics": {
+        "json_parse": {
+          "baseline": {
+            "correct": 2371,
+            "n": 2867,
+            "percent": 82.6996860830136
+          },
+          "finetuned": {
+            "correct": 2432,
+            "n": 2867,
+            "percent": 84.82734565748169
+          },
+          "delta_percentage_points": 2.1276595744680833
+        },
+        "schema_compliance": {
+          "baseline": {
+            "correct": 1722,
+            "n": 2867,
+            "percent": 60.06278339727938
+          },
+          "finetuned": {
+            "correct": 1813,
+            "n": 2867,
+            "percent": 63.236832926403906
+          },
+          "delta_percentage_points": 3.174049529124524
+        }
+      },
+      "paired": {
+        "json_parse": {
+          "both_correct": 2228,
+          "improved": 204,
+          "regressed": 143,
+          "both_wrong": 292,
+          "both_excluded": 0
+        },
+        "schema_compliance": {
+          "both_correct": 1503,
+          "improved": 310,
+          "regressed": 219,
+          "both_wrong": 835,
+          "both_excluded": 0
+        }
+      },
+      "generation_errors": {
+        "baseline": 208,
+        "finetuned": 208
+      },
+      "generation_error_reasons": {
+        "baseline": {
+          "Prompt exceeds max_input_tokens; schema will not be silently truncated": 208
+        },
+        "finetuned": {
+          "Prompt exceeds max_input_tokens; schema will not be silently truncated": 208
+        }
+      },
+      "execution_exclusions": {
+        "baseline": {},
+        "finetuned": {}
+      },
+      "same_failed_generation_ids": true,
+      "manifest": {
+        "data_sha256": "bf459bf8714af33a4e8f116c5e938767d9453431cd5990d9de8e8749e279fabf",
+        "config": {
+          "model_name": "Qwen/Qwen2.5-3B-Instruct",
+          "load_in_4bit": true,
+          "max_input_tokens": 4096
+        },
+        "adapter_sha256": "c3a056d2c03e760bb92a3e87790b07d9addf07f5dddf87191f14f79bfa01984e",
+        "adapter_config_sha256": "f428bedf5cf184542585e591e07bec961bfcef7b4dd7d2fbde1da096630ebe13",
+        "limit": 0,
+        "max_new_tokens": 512,
+        "constrained": false,
+        "repair_attempts": 0
+      }
+    }
+  },
+  "historical_checks": [
+    {
+      "source": "results_json/StructGen-Eval/evaluation_results/plain/bfcl/baseline",
+      "rows": 1910,
+      "status": "verified duplicate"
+    },
+    {
+      "source": "results_json/StructGen-Eval/evaluation_results/plain/bfcl/finetuned",
+      "rows": 1910,
+      "status": "verified duplicate"
+    },
+    {
+      "source": "Evaluation_bcfl,json/StructGen-Eval/evaluation_results/plain/jsonschema/baseline",
+      "rows": 1347,
+      "status": "verified resume prefix"
+    },
+    {
+      "source": "results_json/StructGen-Eval/evaluation_results/plain/jsonschema/finetuned",
+      "rows": 1589,
+      "status": "verified resume prefix"
+    }
+  ],
+  "same_adapter_across_benchmarks": true,
+  "unique_examples_per_variant": 5811
+}

@@ -1,0 +1,49 @@
+{
+  "task": "tool",
+  "prompt": "{\"available_tools\": [{\"description\": \"Search research papers\", \"name\": \"search_papers\", \"parameters\": {\"additionalProperties\": false, \"properties\": {\"limit\": {\"type\": \"integer\"}, \"query\": {\"type\": \"string\"}, \"year_from\": {\"type\": \"integer\"}}, \"required\": [\"query\", \"year_from\", \"limit\"], \"type\": \"object\"}}, {\"description\": \"Get paper metadata\", \"name\": \"get_paper_details\", \"parameters\": {\"additionalProperties\": false, \"properties\": {\"paper_id\": {\"type\": \"string\"}}, \"required\": [\"paper_id\"], \"type\": \"object\"}}], \"user_query\": \"Find 5 papers about Agent Memory published from 2025.\"}",
+  "target": "{\"action\": \"tool_call\", \"arguments\": {\"limit\": 5, \"query\": \"Agent Memory\", \"year_from\": 2025}, \"tool\": \"search_papers\"}",
+  "source": "example",
+  "id": "e0e02d50f00da333ac6e6ada9c84b110a846ac4d2af2d198212a83f1fc0396a8",
+  "tools": [
+    {
+      "name": "search_papers",
+      "description": "Search research papers",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "year_from": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query",
+          "year_from",
+          "limit"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_paper_details",
+      "description": "Get paper metadata",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "paper_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "paper_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

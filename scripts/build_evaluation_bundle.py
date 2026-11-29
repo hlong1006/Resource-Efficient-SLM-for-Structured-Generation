@@ -10,7 +10,7 @@ from src.validators.sql_validator import execute_readonly
 
 ROOT = Path(__file__).resolve().parents[1]
 
-def prepare():
+def prepare(train_file=None):
     folder = ROOT / 'data/evaluation'
     folder.mkdir(parents=True, exist_ok=True)
     report = {}
@@ -22,7 +22,7 @@ def prepare():
         record['original_index'] = i
         record['id'] = fingerprint(['spider-validation', i, row['db_id'], row['question']])
         spider.append(record)
-    train_file = ROOT / 'results/StructGen-SLM/data/kaggle_experiment/train.jsonl'
+    train_file = Path(train_file) if train_file else ROOT / 'data/processed/train.jsonl'
     train_dbs = {r['group'] for r in read_rows(train_file) if r['source'] == 'spider'}
     overlap = train_dbs & {r['group'] for r in spider}
     if overlap:
@@ -227,9 +227,11 @@ def main():
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument('--without-adapter', action='store_true', help='Use the saved training notebook output as adapter input')
+    parser.add_argument('--train-data', default='data/processed/train.jsonl', help='Training JSONL for the Spider database overlap audit')
+    parser.add_argument('--adapter', default='checkpoints/qwen_3b_qlora/final', help='Adapter directory, required unless --without-adapter')
     args = parser.parse_args()
     os.chdir(ROOT)
-    report = prepare()
+    report = prepare(args.train_data)
     nb = make_notebook()
     notebook_path = ROOT / 'notebooks/06_kaggle_evaluation.ipynb'
     notebook_path.write_text(json.dumps(nb, ensure_ascii=False, indent=2), encoding='utf-8')
@@ -241,7 +243,7 @@ def main():
     for name in ['configs/evaluation.yaml', 'requirements.txt', 'notebooks/06_kaggle_evaluation.ipynb']:
         files[name] = ROOT / name
     if not args.without_adapter:
-        adapter = ROOT / 'results/StructGen-SLM/checkpoints/kaggle_experiment/final'
+        adapter = Path(args.adapter)
         for p in adapter.iterdir():
             if p.suffix in {'.json', '.safetensors', '.jinja', '.txt'}:
                 files['adapter/' + p.name] = p
