@@ -53,7 +53,7 @@ class Generator:
         seconds = time.perf_counter() - start
         return {'output': output, 'validation': validation, 'attempts': attempts, 'latency_seconds': seconds, 'tokens_per_second': sum(a['tokens'] for a in attempts) / max(seconds, 1e-9)}
 
-def main():
+def main(require_adapter=False):
     import yaml
     p = argparse.ArgumentParser()
     p.add_argument('--config', default='configs/qwen_3b_qlora.yaml')
@@ -63,6 +63,15 @@ def main():
     p.add_argument('--repair-attempts', type=int, default=0)
     p.add_argument('--max-new-tokens', type=int, default=512)
     a = p.parse_args()
+    if require_adapter:
+        import os
+        a.adapter = a.adapter or os.getenv('STRUCTGEN_ADAPTER', 'structgen_experiment_adapter/adapter').strip()
+        if not a.adapter:
+            p.error('Demo requires a fine-tuned adapter')
+        adapter_path = Path(a.adapter)
+        if not adapter_path.is_absolute():
+            adapter_path = Path(__file__).resolve().parents[2] / adapter_path
+        a.adapter = str(adapter_path)
     row = json.loads(Path(a.input).read_text(encoding='utf-8'))
     generator = Generator(yaml.safe_load(Path(a.config).read_text()), a.adapter)
     result = generator.generate(row, a.max_new_tokens, a.constrained, a.repair_attempts)

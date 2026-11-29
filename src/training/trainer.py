@@ -25,7 +25,13 @@ def main():
     p.add_argument('--max-steps', type=int)
     p.add_argument('--resume', default=None)
     a = p.parse_args()
+    if a.max_steps is not None and a.max_steps <= 0:
+        p.error('--max-steps must be positive')
     config = yaml.safe_load(Path(a.config).read_text())
+    for split in ('train', 'validation'):
+        path = Path(config['data_dir']) / f'{split}.jsonl'
+        if not path.is_file() or path.stat().st_size == 0:
+            raise ValueError(f'Missing or empty training data: {path}')
     set_seed(config.get('seed', 42))
     model, tokenizer = load_model(config, training=True)
     datasets = {}

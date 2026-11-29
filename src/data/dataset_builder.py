@@ -71,9 +71,13 @@ def group_key(row):
         return fingerprint(row['tools'])
     return row.get('group', row['prompt'].split('Question:')[0])
 
-def build(root, output, limit=0, synthetic=300, seed=42):
+def build(root, output, limit=0, synthetic=300, seed=42, synthetic_only=False):
+    if limit < 0 or synthetic < 0:
+        raise ValueError('Dataset limits must be nonnegative')
     report = Counter()
-    all_rows = list(iter_sources(root, limit, report))
+    all_rows = [] if synthetic_only else list(iter_sources(root, limit, report))
+    if not all_rows and not synthetic_only:
+        raise ValueError(f'No source records found in {root}. Check downloads or explicitly use --synthetic-only for a smoke test.')
     for generator in (synthetic_json, synthetic_sql, synthetic_tools):
         all_rows.extend((r, None) for r in generator(synthetic, seed))
     # Reserve official holdouts first; all identical schema/tool/db groups stay out of train.
@@ -101,6 +105,8 @@ def build(root, output, limit=0, synthetic=300, seed=42):
             bucket = int(fingerprint([seed, r['source'], group])[:8], 16) % 100
             split = 'test' if bucket < 10 else 'validation' if bucket < 20 else 'train'
         splits[split].append(r)
+    if not splits['train'] or not splits['validation']:
+        raise ValueError('Empty split: increase --limit-per-file or use full dataset')
     for split, records in splits.items():
         write_rows(output / f'{split}.jsonl', records)
         report[f'{split}_total'] = len(records)
@@ -109,8 +115,6 @@ def build(root, output, limit=0, synthetic=300, seed=42):
     output.mkdir(parents=True, exist_ok=True)
     (output / 'report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     print(json.dumps(report, indent=2))
-    if not splits['train'] or not splits['validation']:
-        raise ValueError('Empty split: increase --limit-per-file or use full dataset')
     return splits
 
 def main():
@@ -120,8 +124,9 @@ def main():
     p.add_argument('--limit-per-file', type=int, default=0)
     p.add_argument('--synthetic', type=int, default=300)
     p.add_argument('--seed', type=int, default=42)
+    p.add_argument('--synthetic-only', action='store_true', help='Explicitly build template data only for smoke tests')
     a = p.parse_args()
-    build(a.root, a.output, a.limit_per_file, a.synthetic, a.seed)
+    build(a.root, a.output, a.limit_per_file, a.synthetic, a.seed, a.synthetic_only)
 
 if __name__ == '__main__':
     main()

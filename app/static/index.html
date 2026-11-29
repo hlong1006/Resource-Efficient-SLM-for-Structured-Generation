@@ -13,7 +13,7 @@
     <div class="nav-item active"><span aria-hidden="true">⌘</span> Playground <span class="nav-badge">3 tasks</span></div>
     <a class="nav-item" href="/docs" target="_blank" rel="noopener"><span aria-hidden="true">{ }</span> API Reference</a>
     <div class="side-note"><span class="eyebrow">SMALL MODEL. STRUCTURED OUTPUT.</span><h2>Từ ngôn ngữ<br>đến dữ liệu.</h2><p>Thử trích xuất JSON, tạo truy vấn SQL và lựa chọn công cụ trong cùng một giao diện.</p></div>
-    <div class="model-card"><span class="eyebrow">BASE MODEL</span><strong>Qwen2.5 · 3B Instruct</strong><div class="model-tags"><span>QLoRA 4-bit</span><span>Multi-task</span></div><p>Adapter sử dụng theo cấu hình của server.</p></div>
+    <div class="model-card"><span class="eyebrow" id="model-mode">MODEL</span><strong id="model-name">Đang đọc cấu hình</strong><div class="model-tags"><span id="model-precision">—</span><span>Multi-task</span></div><p id="model-detail">Đang kiểm tra server.</p></div>
     <div class="side-footer">StructGen-SLM <span>Research demo</span></div>
   </aside>
   <main>
@@ -29,7 +29,7 @@
           <details class="settings" open><summary>Cài đặt sinh kết quả</summary><div class="settings-grid"><label class="check-label"><input id="constrained" type="checkbox"> Ràng buộc JSON <span id="constraint-note">Giới hạn token theo schema</span></label><label>Số token tối đa<input id="tokens" type="number" min="1" max="2048" value="512" required></label><label>Lượt tự sửa<select id="repair"><option value="0">Không tự sửa</option><option value="1">1 lượt</option><option value="2">2 lượt</option></select></label></div></details>
           <div id="request-error" class="error-box" role="alert" hidden></div>
           <button id="generate" class="primary" type="submit"><span class="spinner" hidden></span><span id="generate-text">Sinh kết quả</span><span class="button-key">MODEL</span></button>
-          <p class="run-note">Lần gọi đầu có thể mất thời gian tải model. Cấu hình 4-bit hiện tại cần GPU NVIDIA/CUDA.</p>
+          <p class="run-note">Server phải tải model gốc và adapter trước khi sẵn sàng. Cấu hình 4-bit cần GPU NVIDIA/CUDA.</p>
         </form>
       </section>
       <section class="panel output-panel" aria-labelledby="output-heading">

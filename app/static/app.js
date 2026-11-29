@@ -80,6 +80,12 @@ async function health() {
     const response = await fetch('/health', {cache: 'no-store'});
     if (!response.ok) throw new Error('API offline');
     const value = await response.json();
+    $('model-name').textContent = value.model_name || 'Không rõ model';
+    $('model-mode').textContent = value.mode === 'finetuned' ? 'FINE-TUNED' : 'BASELINE';
+    $('model-precision').textContent = value.load_in_4bit ? '4-bit' : 'Không lượng tử 4-bit';
+    $('model-detail').textContent = value.mode === 'finetuned'
+      ? (value.model_loaded ? 'Đã tải model gốc + adapter fine-tune.' : 'Đã cấu hình adapter; chưa tải trọng số.')
+      : 'Model gốc. Chưa cấu hình adapter fine-tune.';
     $('health').className = 'health online';
     $('health-text').textContent = value.model_loaded ? 'API online · Model đã tải' : 'API online · Chưa tải model';
   } catch {

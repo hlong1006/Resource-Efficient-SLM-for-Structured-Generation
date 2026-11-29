@@ -1,4 +1,5 @@
 import json
+import math
 from jsonschema import FormatChecker, validators
 from referencing import Registry
 
@@ -12,7 +13,12 @@ def strict_loads(text):
         return result
     def bad_constant(value):
         raise ValueError(f'Non-finite JSON number: {value}')
-    return json.loads(text, object_pairs_hook=pairs, parse_constant=bad_constant)
+    def finite_float(value):
+        number = float(value)
+        if not math.isfinite(number):
+            raise ValueError(f'Non-finite JSON number: {value}')
+        return number
+    return json.loads(text, object_pairs_hook=pairs, parse_constant=bad_constant, parse_float=finite_float)
 
 def validate_json(text, schema):
     try:

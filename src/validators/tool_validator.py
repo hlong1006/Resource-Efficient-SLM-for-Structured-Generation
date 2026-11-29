@@ -23,4 +23,21 @@ def output_schema(tools):
     return {'anyOf': options}
 
 def validate_tool(text, tools):
-    return validate_json(text, output_schema(tools))
+    try:
+        normalized = normalize_tools(tools)
+        value = strict_loads(text)
+        if isinstance(value, dict) and value.get('action') == 'tool_call':
+            selected = next((t for t in normalized if t['name'] == value.get('tool')), None)
+            if selected is None:
+                return {'valid': False, 'errors': ['Unknown tool name']}
+            # Validate arguments as their own schema resource: #/$defs must
+            # resolve at the parameters root, not at the action envelope.
+            envelope = {'type': 'object', 'properties': {'action': {'const': 'tool_call'},
+                        'tool': {'const': selected['name']}, 'arguments': {}},
+                        'required': ['action', 'tool', 'arguments'], 'additionalProperties': False}
+            check = validate_json(text, envelope)
+            return validate_json(dumps(value['arguments']), selected['parameters']) if check['valid'] else check
+        return validate_json(text, {'anyOf': [CLARIFY_SCHEMA, {'type': 'object',
+            'properties': {'action': {'const': 'no_tool'}}, 'required': ['action'], 'additionalProperties': False}]})
+    except (ValueError, TypeError, KeyError) as e:
+        return {'valid': False, 'errors': [str(e)]}

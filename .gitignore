@@ -10,6 +10,7 @@ __pycache__/
 /results/
 /dist/
 /hf_cache/
+/structgen_experiment_adapter/
 /results_json/
 /Evaluation_bcfl,json/
 /structgen_evaluation_results*/

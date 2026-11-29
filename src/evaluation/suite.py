@@ -57,6 +57,8 @@ def main():
     p.add_argument('--constrained', action='store_true')
     p.add_argument('--repair-attempts', type=int, default=0)
     a = p.parse_args()
+    if a.limit < 0 or a.max_new_tokens <= 0 or a.repair_attempts < 0:
+        p.error('limit/repair-attempts must be nonnegative; max-new-tokens must be positive')
     rows = list(read_rows(a.data))
     if a.limit:
         rows = rows[:a.limit]
