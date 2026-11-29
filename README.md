@@ -1,5 +1,34 @@
 # StructGen-SLM
 
+## Giao diện web demo
+
+Giao diện nằm trong `app/static/`, dùng chung FastAPI và Dockerfile hiện tại. Không cần Node.js để chạy frontend.
+
+```powershell
+python -m uvicorn app.api:app --host 127.0.0.1 --port 8000
+```
+
+Mở **http://127.0.0.1:8000/**. Có ba tab JSON Generation, Text-to-SQL và Tool Calling; ví dụ điền sẵn; editor schema/tool; constrained JSON; self-repair; kết quả validation; latency/tokens mỗi giây; sao chép và tải output.
+
+- **Xem đáp án mẫu**: hiển thị đáp án có sẵn, không gọi model và không tạo số đo giả. Dùng được trên CPU.
+- **Sinh kết quả**: gọi `/generate` thật. Model được tải ở request đầu tiên; cấu hình 4-bit hiện tại cần GPU NVIDIA/CUDA.
+- API online không đồng nghĩa model đã tải. SQL/tool không được thực thi trong UI. Schema hợp lệ không bảo đảm nội dung đúng.
+
+Để dùng adapter fine-tuned, đặt đường dẫn `final` thực tế trước khi khởi động server:
+
+```powershell
+$env:STRUCTGEN_CONFIG = 'configs/qwen_3b_qlora.yaml'
+$env:STRUCTGEN_ADAPTER = 'checkpoints/qwen_3b_qlora/final'
+python -m uvicorn app.api:app --host 127.0.0.1 --port 8000
+```
+
+Không đặt adapter sẽ dùng model gốc. Docker tự đóng gói frontend qua `COPY app app`. API reference vẫn ở `/docs`. UI đã kiểm thử HTTP và JavaScript events; chưa kiểm thử trực quan bằng trình duyệt hoặc generation GPU qua UI trên máy hiện tại.
+
+```bash
+python -m pytest -q tests
+node --test tests/frontend.test.cjs
+```
+
 Fine-tune **Qwen2.5-3B-Instruct b?ng QLoRA NF4 4-bit** cho ba t?c v?: JSON Generation, Text-to-SQL v? Tool Calling.
 
 D? ?n ?? ???c hu?n luy?n v? ??nh gi? tr?n Kaggle. Repository cung c?p m? ngu?n, notebook, v? d? v? b?o c?o t?ng h?p; d? li?u l?n, tr?ng s? model, adapter v? predictions th? kh?ng n?m trong Git.

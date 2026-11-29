@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StructGen — Structured Generation Playground</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="StructGen trang chủ"><span class="brand-icon">{s}</span> StructGen<span class="brand-slm">SLM</span></a>
+    <div class="workspace-label">WORKSPACE</div>
+    <div class="nav-item active"><span aria-hidden="true">⌘</span> Playground <span class="nav-badge">3 tasks</span></div>
+    <a class="nav-item" href="/docs" target="_blank" rel="noopener"><span aria-hidden="true">{ }</span> API Reference</a>
+    <div class="side-note"><span class="eyebrow">SMALL MODEL. STRUCTURED OUTPUT.</span><h2>Từ ngôn ngữ<br>đến dữ liệu.</h2><p>Thử trích xuất JSON, tạo truy vấn SQL và lựa chọn công cụ trong cùng một giao diện.</p></div>
+    <div class="model-card"><span class="eyebrow">BASE MODEL</span><strong>Qwen2.5 · 3B Instruct</strong><div class="model-tags"><span>QLoRA 4-bit</span><span>Multi-task</span></div><p>Adapter sử dụng theo cấu hình của server.</p></div>
+    <div class="side-footer">StructGen-SLM <span>Research demo</span></div>
+  </aside>
+  <main>
+    <header class="topbar"><div><span class="breadcrumb">Workspace</span><span class="slash">/</span> Playground</div><button id="health" class="health" title="Kiểm tra kết nối API"><span class="dot"></span><span id="health-text">Đang kết nối…</span></button></header>
+    <section class="page-heading"><div><div class="eyebrow">STRUCTURED GENERATION</div><h1>Ngôn ngữ vào.<br class="mobile-break"> Cấu trúc ra.</h1><p>Một nơi để thử nghiệm và kiểm tra đầu ra của mô hình.</p></div><span class="version">PLAYGROUND / 01</span></section>
+    <nav class="task-tabs" aria-label="Chọn tác vụ"><button class="task-tab selected" data-task="json" aria-pressed="true"><span class="tab-icon">{ }</span><span>JSON Generation<small>Trích xuất theo schema</small></span></button><button class="task-tab" data-task="sql" aria-pressed="false"><span class="tab-icon">≡</span><span>Text-to-SQL<small>Câu hỏi thành truy vấn</small></span></button><button class="task-tab" data-task="tool" aria-pressed="false"><span class="tab-icon">⌘</span><span>Tool Calling<small>Chọn tool &amp; arguments</small></span></button></nav>
+    <div class="panels">
+      <section class="panel input-panel" aria-labelledby="input-heading">
+        <div class="panel-heading"><h2 id="input-heading">Đầu vào <span>INPUT</span></h2><button id="example" class="text-button" type="button">Nạp ví dụ</button></div>
+        <form id="form">
+          <label for="input-text" id="text-label">Văn bản cần trích xuất</label><textarea id="input-text" rows="6" maxlength="30000" required spellcheck="false"></textarea>
+          <div class="field-heading"><label for="context" id="context-label">JSON Schema</label><span id="context-type" class="code-tag">JSON</span></div><textarea id="context" class="code-editor" rows="13" required spellcheck="false" aria-describedby="context-help"></textarea><p id="context-help" class="field-help">Định nghĩa các trường, kiểu dữ liệu và trường bắt buộc.</p>
+          <details class="settings" open><summary>Cài đặt sinh kết quả</summary><div class="settings-grid"><label class="check-label"><input id="constrained" type="checkbox"> Ràng buộc JSON <span id="constraint-note">Giới hạn token theo schema</span></label><label>Số token tối đa<input id="tokens" type="number" min="1" max="2048" value="512" required></label><label>Lượt tự sửa<select id="repair"><option value="0">Không tự sửa</option><option value="1">1 lượt</option><option value="2">2 lượt</option></select></label></div></details>
+          <div id="request-error" class="error-box" role="alert" hidden></div>
+          <button id="generate" class="primary" type="submit"><span class="spinner" hidden></span><span id="generate-text">Sinh kết quả</span><span class="button-key">MODEL</span></button>
+          <p class="run-note">Lần gọi đầu có thể mất thời gian tải model. Cấu hình 4-bit hiện tại cần GPU NVIDIA/CUDA.</p>
+        </form>
+      </section>
+      <section class="panel output-panel" aria-labelledby="output-heading">
+        <div class="panel-heading"><h2 id="output-heading">Kết quả <span>OUTPUT</span></h2><span id="result-badge" class="badge neutral">Chưa chạy</span></div>
+        <div class="output-toolbar"><span id="output-type" class="code-tag">JSON</span><div><button id="copy" class="text-button" disabled>Sao chép</button><button id="download" class="text-button" disabled>Tải xuống</button></div></div>
+        <div id="empty" class="empty-state"><div class="empty-icon">{ }</div><h3>Cấu trúc bắt đầu từ đây</h3><p>Nhập dữ liệu, định nghĩa schema<br>và chạy mô hình để xem kết quả.</p><button id="preview" class="secondary" type="button">Xem đáp án mẫu</button><small>Đáp án có sẵn · Không gọi model · Dùng được trên CPU</small></div>
+        <div id="output-body" hidden><div id="result-note" class="result-note"></div><pre id="output" tabindex="0"></pre></div>
+        <div class="metrics"><div><span>Thời gian</span><strong id="latency">—</strong></div><div><span>Tốc độ sinh</span><strong id="speed">—</strong></div><div><span>Số lượt sinh</span><strong id="attempts">—</strong></div></div>
+        <details id="validation" class="validation" hidden open><summary>Kiểm tra đầu ra</summary><p id="validation-text"></p><pre id="validation-errors" hidden></pre></details>
+        <details id="history" class="validation" hidden><summary>Lịch sử tự sửa</summary><pre id="history-content"></pre></details>
+        <p class="output-footer">Đúng cấu trúc không đồng nghĩa đúng nội dung. SQL và công cụ không được thực thi trong demo.</p>
+      </section>
+    </div>
+    <footer class="page-footer"><span>Built for structured generation.</span><span>JSON Schema · SQL · Function Calling</span></footer>
+    <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+  </main>
+</body>
+</html>
